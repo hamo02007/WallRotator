@@ -24,12 +24,17 @@ jobs:
         run: bash .github/scripts/fonts.sh "${{ steps.loc.outputs.dir }}" || true
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
+
+      # The default package list of setup-android@v3 still asks for the retired
+      # 'tools' package, which Google no longer serves → sdkmanager exits with 1.
+      # Request only what this project needs (compileSdk 36).
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.1.0' }   # AGP 9 needs Gradle >= 9.1.0
 
-      # Both Gradle runs save their full output; if one fails, the real error is
-      # printed at the top of the job summary (no need to scroll through the stack trace).
       - name: Unit tests
         working-directory: ${{ steps.loc.outputs.dir }}
         run: |
@@ -48,7 +53,7 @@ jobs:
           {
             echo "## ❌ سبب فشل البناء"
             echo '```'
-            grep -E "^e: |^w: .*error|error:" "$LOG" | head -40
+            grep -E "^e: |error:" "$LOG" | head -40
             sed -n '/What went wrong/,/\* Try:/p' "$LOG" | head -60
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
