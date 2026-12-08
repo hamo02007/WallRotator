@@ -20,7 +20,7 @@ jobs:
         id: loc
         run: |
           echo "== ملفات الـ Repo =="
-          find . -path ./.git -prune -o -type f -print | head -80
+          find . -path ./.git -prune -o -type f -print | head -100
           SETTINGS=$(find . -path ./.git -prune -o -name "settings.gradle.kts" -print | head -1)
           if [ -z "$SETTINGS" ]; then
             echo "::error::مش لاقي settings.gradle.kts — اتأكد إنك رفعت كل ملفات المشروع"
@@ -33,12 +33,17 @@ jobs:
           done
           echo "dir=$DIR" >> "$GITHUB_OUTPUT"
 
+      - name: Download clock fonts
+        run: bash "${{ steps.loc.outputs.dir }}/.github/scripts/fonts.sh" "${{ steps.loc.outputs.dir }}" || bash .github/scripts/fonts.sh "${{ steps.loc.outputs.dir }}" || true
+
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Setup Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
@@ -52,7 +57,7 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p out
-          cp "${{ steps.loc.outputs.dir }}/app/build/outputs/apk/release/app-release.apk" "out/WallRotator-v1.0.${{ github.run_number }}.apk"
+          cp "${{ steps.loc.outputs.dir }}/app/build/outputs/apk/release/app-release.apk" "out/WallRotator-v2.0.${{ github.run_number }}.apk"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -63,7 +68,7 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: WallRotator v1.0.${{ github.run_number }}
+          tag_name: v2.0.${{ github.run_number }}
+          name: WallRotator v2.0.${{ github.run_number }}
           body: نسخة تلقائية من آخر تعديل على المشروع.
           files: out/*.apk
