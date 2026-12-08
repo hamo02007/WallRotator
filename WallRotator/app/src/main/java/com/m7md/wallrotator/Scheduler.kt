@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 
+/** منبّه الوضع العادي بس */
 object Scheduler {
     private const val REQ = 4201
     private const val ACTION = "com.m7md.wallrotator.CHANGE"
@@ -17,14 +18,10 @@ object Scheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-    /**
-     * بنستخدم RTC (مش WAKEUP) علشان مانصحّيش الموبايل وهو نايم ونصرف بطارية:
-     * والشاشة شغالة بيتغير في معاده، ولو مقفولة بيتغير أول ما تفتحها.
-     */
     fun scheduleNext(context: Context) {
         val c = context.applicationContext
         val p = Prefs(c)
-        if (!p.running) return
+        if (!p.running || p.liveMode) return
         val am = c.getSystemService(AlarmManager::class.java)
         val at = System.currentTimeMillis() + p.intervalMinutes * 60_000L
         p.nextChange = at
@@ -42,6 +39,5 @@ object Scheduler {
     fun cancel(context: Context) {
         val c = context.applicationContext
         c.getSystemService(AlarmManager::class.java).cancel(pending(c))
-        Prefs(c).nextChange = 0L
     }
 }

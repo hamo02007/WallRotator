@@ -12,7 +12,6 @@ import android.widget.ImageView
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-/** خيط خلفي واحد للعمليات التقيلة (استيراد الصور وتغيير الخلفية) */
 object Bg {
     val io: ExecutorService = Executors.newSingleThreadExecutor()
 }
@@ -31,7 +30,6 @@ class RatioFrameLayout @JvmOverloads constructor(
     }
 }
 
-/** تحميل المصغرات في الخلفية مع كاش في الذاكرة علشان مفيش لاج في الشبكة */
 class ThumbLoader(context: Context) {
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())

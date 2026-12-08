@@ -35,7 +35,6 @@ object ImageStore {
 
     fun count(c: Context, set: String) = list(c, set).size
 
-    /** بيرجع عدد الصور اللي اتضافت فعلاً */
     fun import(
         c: Context,
         set: String,

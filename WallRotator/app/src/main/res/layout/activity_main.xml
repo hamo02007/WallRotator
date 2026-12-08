@@ -119,6 +119,170 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <!-- طريقة التغيير -->
+            <LinearLayout style="@style/GlassCard">
+
+                <TextView
+                    style="@style/CardTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="طريقة التغيير" />
+
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/toggleMode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnLive"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="ناعم ✨" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnStatic"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="عادي" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                <TextView
+                    android:id="@+id/modeHint"
+                    style="@style/Muted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" />
+
+                <LinearLayout
+                    android:id="@+id/liveBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="مدة الـ Fade"
+                            android:textColor="@color/ivory"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/fadeValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_pill"
+                            android:paddingStart="10dp"
+                            android:paddingTop="3dp"
+                            android:paddingEnd="10dp"
+                            android:paddingBottom="3dp"
+                            android:textColor="@color/gold"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/fadeSlider"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="100"
+                        android:valueFrom="300"
+                        android:valueTo="3000"
+                        app:haloColor="#33D4AF37"
+                        app:thumbColor="@color/gold"
+                        app:trackColorActive="@color/gold"
+                        app:trackColorInactive="#33FFFFFF" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnActivate"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="4dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="تفعيل الخلفية الحية"
+                        android:textColor="#000000"
+                        app:backgroundTint="@color/gold"
+                        app:cornerRadius="16dp"
+                        app:icon="@drawable/ic_magic"
+                        app:iconGravity="textStart"
+                        app:iconTint="#000000" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ساعة القفل -->
+            <LinearLayout style="@style/GlassCard">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/CardTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="ساعة شاشة القفل" />
+
+                        <TextView
+                            style="@style/Muted"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="8 أشكال: أفقي، رأسي، عقارب، كرونوغراف، فاخرة، ساعتين… و14 خط بأسماء أنماط الآيفون وسامسونج، وألوان، ومقاس، ومكان" />
+
+                        <TextView
+                            android:id="@+id/clockLockedNote"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="⚠ الساعة بتشتغل في الوضع «ناعم» بس"
+                            android:textColor="#FBBF24"
+                            android:textSize="12sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnDesignClock"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="12dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:text="صمّم الساعة"
+                            app:cornerRadius="14dp"
+                            app:icon="@drawable/ic_clock"
+                            app:iconGravity="textStart" />
+                    </LinearLayout>
+
+                    <com.m7md.wallrotator.ClockPreviewView
+                        android:id="@+id/clockPreview"
+                        android:layout_width="92dp"
+                        android:layout_height="164dp"
+                        android:layout_marginStart="14dp" />
+                </LinearLayout>
+            </LinearLayout>
+
             <!-- المزامنة -->
             <LinearLayout style="@style/GlassCard">
 
@@ -428,7 +592,6 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- شاشة التحميل -->
     <LinearLayout
         android:id="@+id/loading"
         android:layout_width="match_parent"

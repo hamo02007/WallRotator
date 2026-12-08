@@ -18,7 +18,6 @@ import kotlin.math.min
 
 object BitmapUtils {
 
-    /** فك الصورة بحجم مناسب + تعديل اتجاهها حسب بيانات الكاميرا */
     fun decodeUri(c: Context, uri: Uri, maxDim: Int): Bitmap? {
         val cr = c.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -62,7 +61,14 @@ object BitmapUtils {
         return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
     }
 
-    /** قص من النص بنفس فكرة center-crop */
+    /** فك الصورة وقصها بالظبط على مقاس معين */
+    fun loadCropped(file: File, w: Int, h: Int): Bitmap? {
+        val raw = decodeFileFor(file, w, h) ?: return null
+        val out = centerCrop(raw, w, h)
+        if (out !== raw) raw.recycle()
+        return out
+    }
+
     fun centerCrop(src: Bitmap, w: Int, h: Int): Bitmap {
         if (src.width == w && src.height == h) return src
         val scale = max(w.toFloat() / src.width, h.toFloat() / src.height)
@@ -74,7 +80,6 @@ object BitmapUtils {
         return out
     }
 
-    /** مقاس الخلفية: طولي للموبايل، ومربع للتابلت علشان يظبط في الوضعين */
     fun wallpaperSize(c: Context): Pair<Int, Int> {
         val wm = c.getSystemService(WindowManager::class.java)
         val (w, h) = if (Build.VERSION.SDK_INT >= 30) {

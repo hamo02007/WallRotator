@@ -25,6 +25,7 @@ import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import java.util.Date
@@ -44,6 +45,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusDetail: TextView
     private lateinit var btnStart: MaterialButton
     private lateinit var btnNow: MaterialButton
+    private lateinit var toggleMode: MaterialButtonToggleGroup
+    private lateinit var modeHint: TextView
+    private lateinit var liveBox: View
+    private lateinit var fadeSlider: Slider
+    private lateinit var fadeValue: TextView
+    private lateinit var btnActivate: MaterialButton
+    private lateinit var clockPreview: ClockPreviewView
+    private lateinit var clockLockedNote: TextView
     private lateinit var switchSync: MaterialSwitch
     private lateinit var syncHint: TextView
     private lateinit var toggleOrder: MaterialButtonToggleGroup
@@ -86,6 +95,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        clockPreview.config = p.clock()
+        loadClockPreviewBg()
         updateStatus()
     }
 
@@ -102,6 +113,14 @@ class MainActivity : AppCompatActivity() {
         statusDetail = findViewById(R.id.statusDetail)
         btnStart = findViewById(R.id.btnStart)
         btnNow = findViewById(R.id.btnNow)
+        toggleMode = findViewById(R.id.toggleMode)
+        modeHint = findViewById(R.id.modeHint)
+        liveBox = findViewById(R.id.liveBox)
+        fadeSlider = findViewById(R.id.fadeSlider)
+        fadeValue = findViewById(R.id.fadeValue)
+        btnActivate = findViewById(R.id.btnActivate)
+        clockPreview = findViewById(R.id.clockPreview)
+        clockLockedNote = findViewById(R.id.clockLockedNote)
         switchSync = findViewById(R.id.switchSync)
         syncHint = findViewById(R.id.syncHint)
         toggleOrder = findViewById(R.id.toggleOrder)
@@ -124,7 +143,6 @@ class MainActivity : AppCompatActivity() {
         adapter = ImageAdapter(thumbs) { id, pos -> deleteImage(id, pos) }
         recycler.layoutManager = GridLayoutManager(this, span)
         recycler.adapter = adapter
-        recycler.setHasFixedSize(false)
         recycler.itemAnimator?.changeDuration = 0
 
         val touch = object : ItemTouchHelper.SimpleCallback(
@@ -161,11 +179,53 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupControls() {
+        // طريقة التغيير
+        toggleMode.check(if (p.liveMode) R.id.btnLive else R.id.btnStatic)
+        toggleMode.addOnButtonCheckedListener { _, id, checked ->
+            if (!checked) return@addOnButtonCheckedListener
+            val live = id == R.id.btnLive
+            if (live == p.liveMode) return@addOnButtonCheckedListener
+            p.liveMode = live
+            if (live) {
+                Scheduler.cancel(this)
+                if (p.running) {
+                    p.nextChange = System.currentTimeMillis() + p.intervalMinutes * 60_000L
+                    if (!LiveWall.isActive(this)) LiveWall.openPicker(this)
+                }
+            } else if (p.running) {
+                Scheduler.scheduleNext(this)
+                changeNow(showToast = false)
+            }
+            updateModeUi()
+            updateStatus()
+        }
+
+        fadeSlider.value = p.fadeMs.coerceIn(300, 3000).toFloat()
+        fadeValue.text = fadeLabel(p.fadeMs)
+        fadeSlider.setLabelFormatter { fadeLabel(it.toInt()) }
+        fadeSlider.addOnChangeListener { _, v, fromUser ->
+            if (fromUser) {
+                p.fadeMs = v.toInt()
+                fadeValue.text = fadeLabel(v.toInt())
+            }
+        }
+        btnActivate.setOnClickListener {
+            if (!LiveWall.openPicker(this)) toast("افتح إعدادات الخلفية واختار «دوّارة الخلفيات» من الخلفيات الحية")
+        }
+
+        // ساعة القفل
+        val openDesigner = View.OnClickListener {
+            startActivity(Intent(this, ClockDesignerActivity::class.java))
+        }
+        findViewById<View>(R.id.btnDesignClock).setOnClickListener(openDesigner)
+        clockPreview.setOnClickListener(openDesigner)
+
         switchSync.isChecked = p.syncMode
         switchSync.setOnCheckedChangeListener { _, on ->
             p.syncMode = on
             p.resetCycles()
             refreshAll()
+            loadClockPreviewBg()
             stopIfInvalid()
         }
 
@@ -219,6 +279,8 @@ class MainActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btnBattery).setOnClickListener { requestBattery() }
     }
 
+    private fun fadeLabel(ms: Int) = String.format(java.util.Locale.US, "%.1f ث", ms / 1000f)
+
     // ───────────────────────── state ─────────────────────────
 
     private fun currentSet() = when {
@@ -233,9 +295,21 @@ class MainActivity : AppCompatActivity() {
             "نفس الصورة على شاشة القفل والشاشة الرئيسية مع بعض"
         else
             "كل شاشة ليها مجموعة صور لوحدها"
+        updateModeUi()
         updateOrderHint()
         refreshImages()
         updateStatus()
+    }
+
+    private fun updateModeUi() {
+        val live = p.liveMode
+        liveBox.visibility = if (live) View.VISIBLE else View.GONE
+        modeHint.text = if (live)
+            "الصور بتتبدّل بـ Fade ناعم، وساعة القفل اللي بتصممها بتظهر على شاشة القفل"
+        else
+            "خلفية عادية ثابتة — بتتغير مرة واحدة من غير Fade، ومن غير ساعة القفل"
+        clockLockedNote.visibility = if (live) View.GONE else View.VISIBLE
+        btnActivate.visibility = if (live && !LiveWall.isActive(this)) View.VISIBLE else View.GONE
     }
 
     private fun updateOrderHint() {
@@ -270,7 +344,6 @@ class MainActivity : AppCompatActivity() {
         fitRecyclerHeight(n)
     }
 
-    /** طول الشبكة على قد الصور، وبحد أقصى معين وبعدها تبقى قابلة للتمرير */
     private fun fitRecyclerHeight(n: Int) {
         recycler.post {
             val w = recycler.width.takeIf { it > 0 }
@@ -287,14 +360,33 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun loadClockPreviewBg() {
+        val set = if (p.syncMode) ImageStore.SYNC else ImageStore.LOCK
+        val id = Rotation.current(this, set)
+        if (id == null) { clockPreview.setBackgroundBitmap(null); return }
+        Bg.io.execute {
+            val b = runCatching {
+                BitmapUtils.decodeFileFor(ImageStore.imageFile(applicationContext, set, id), 270, 480)
+            }.getOrNull()
+            runOnUiThread { if (!isDestroyed) clockPreview.setBackgroundBitmap(b) }
+        }
+    }
+
     private fun updateStatus() {
+        updateModeUi()
         val gold = ContextCompat.getColor(this, R.color.gold)
+        val needsActivation = p.running && p.liveMode && !LiveWall.isActive(this)
         if (p.running) {
-            statusText.text = "شغّال"
-            statusDot.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#4ADE80"))
+            statusText.text = if (needsActivation) "محتاج تفعيل" else "شغّال"
+            statusDot.backgroundTintList = ColorStateList.valueOf(
+                Color.parseColor(if (needsActivation) "#FBBF24" else "#4ADE80")
+            )
             val next = p.nextChange
             val time = if (next > 0) DateFormat.getTimeFormat(this).format(Date(next)) else "—"
-            statusDetail.text = "بيغيّر كل ${p.intervalMinutes} دقيقة • التغيير الجاي: $time"
+            statusDetail.text = if (needsActivation)
+                "اضغط «تفعيل الخلفية الحية» واختار «الشاشة الرئيسية والقفل»"
+            else
+                "بيغيّر كل ${p.intervalMinutes} دقيقة • التغيير الجاي: $time"
             btnStart.text = "إيقاف"
             btnStart.setIconResource(R.drawable.ic_stop)
             btnStart.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#2A2410"))
@@ -327,7 +419,10 @@ class MainActivity : AppCompatActivity() {
         intervalLayout.error = null
         if (v != p.intervalMinutes) {
             p.intervalMinutes = v
-            if (p.running) Scheduler.scheduleNext(this)
+            if (p.running) {
+                if (p.liveMode) p.nextChange = System.currentTimeMillis() + v * 60_000L
+                else Scheduler.scheduleNext(this)
+            }
         }
         updateStatus()
         return true
@@ -354,17 +449,45 @@ class MainActivity : AppCompatActivity() {
         }
         if (!commitInterval()) return
         validationError()?.let { toast(it); return }
+        p.nextChange = System.currentTimeMillis() + p.intervalMinutes * 60_000L
         p.running = true
-        Scheduler.scheduleNext(this)
+        if (p.liveMode) {
+            if (LiveWall.isActive(this)) {
+                p.bumpForce()
+                toast("بدأ ✨ هيغيّر كل ${p.intervalMinutes} دقيقة")
+            } else {
+                toast("اختار «الشاشة الرئيسية والقفل» في الشاشة الجاية")
+                LiveWall.openPicker(this)
+            }
+        } else {
+            Scheduler.scheduleNext(this)
+            changeNow(showToast = false)
+            toast("بدأ ✨ هيغيّر كل ${p.intervalMinutes} دقيقة")
+        }
         updateStatus()
-        changeNow(showToast = false)
-        toast("بدأ ✨ هيغيّر كل ${p.intervalMinutes} دقيقة")
     }
 
     private fun changeNow(showToast: Boolean) {
         validationError()?.let { toast(it); return }
+        if (p.liveMode) {
+            if (!LiveWall.isActive(this)) {
+                toast("فعّل الخلفية الحية الأول")
+                LiveWall.openPicker(this)
+                return
+            }
+            if (!p.running) {
+                // من غير تشغيل: نغيّر مرة واحدة يدويًا
+                Rotation.advanceAll(this)
+            } else {
+                p.bumpForce()
+            }
+            if (showToast) toast("اتغيّرت الخلفية ✨")
+            updateStatus()
+            loadClockPreviewBg()
+            return
+        }
         btnNow.isEnabled = false
-        if (p.running) Scheduler.scheduleNext(this) // نبدأ العداد من جديد
+        if (p.running) Scheduler.scheduleNext(this)
         updateStatus()
         Bg.io.execute {
             val ok = runCatching { WallpaperChanger.changeNext(applicationContext) }.getOrDefault(false)
@@ -390,6 +513,7 @@ class MainActivity : AppCompatActivity() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 showLoading(false)
                 refreshImages()
+                loadClockPreviewBg()
                 val skipped = uris.size - total
                 when {
                     skipped > 0 -> toast("اتضاف $added بس، الحد الأقصى ${ImageStore.MAX} صورة")
@@ -417,6 +541,7 @@ class MainActivity : AppCompatActivity() {
             .setPositiveButton("امسح") { _, _ ->
                 ImageStore.clear(this, currentSet())
                 refreshImages()
+                loadClockPreviewBg()
                 stopIfInvalid()
             }
             .show()
