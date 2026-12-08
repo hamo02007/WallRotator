@@ -15,11 +15,30 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # بيدوّر على المشروع في أي مكان جوه الـ Repo (حتى لو جوه فولدر)
+      - name: Locate project
+        id: loc
+        run: |
+          echo "== ملفات الـ Repo =="
+          find . -path ./.git -prune -o -type f -print | head -80
+          SETTINGS=$(find . -path ./.git -prune -o -name "settings.gradle.kts" -print | head -1)
+          if [ -z "$SETTINGS" ]; then
+            echo "::error::مش لاقي settings.gradle.kts — اتأكد إنك رفعت كل ملفات المشروع"
+            exit 1
+          fi
+          DIR=$(dirname "$SETTINGS")
+          echo "Project dir: $DIR"
+          for f in build.gradle.kts gradle.properties app/build.gradle.kts app/wallrotator.jks app/src/main/AndroidManifest.xml; do
+            if [ ! -f "$DIR/$f" ]; then echo "::error::الملف ناقص: $f"; exit 1; fi
+          done
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
 
       - name: Setup Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
@@ -27,12 +46,13 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build release APK
+        working-directory: ${{ steps.loc.outputs.dir }}
         run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Rename APK
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk "out/WallRotator-v1.0.${{ github.run_number }}.apk"
+          cp "${{ steps.loc.outputs.dir }}/app/build/outputs/apk/release/app-release.apk" "out/WallRotator-v1.0.${{ github.run_number }}.apk"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -44,6 +64,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: دوّارة الخلفيات v1.0.${{ github.run_number }}
+          name: WallRotator v1.0.${{ github.run_number }}
           body: نسخة تلقائية من آخر تعديل على المشروع.
           files: out/*.apk
