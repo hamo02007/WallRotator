@@ -51,8 +51,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+  
 
       # AGP 9 needs Gradle 9.1.0 or newer
       - name: Setup Gradle 9.1.0
