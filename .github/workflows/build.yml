@@ -15,23 +15,32 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # بيدوّر على المشروع في أي مكان جوه الـ Repo (حتى لو جوه فولدر)
+      # Finds the project even if it was uploaded inside a folder
       - name: Locate project
         id: loc
         run: |
-          echo "== ملفات الـ Repo =="
-          find . -path ./.git -prune -o -type f -print | head -100
+          echo "== Repository files =="
+          find . -path ./.git -prune -o -type f -print | head -150
           SETTINGS=$(find . -path ./.git -prune -o -name "settings.gradle.kts" -print | head -1)
           if [ -z "$SETTINGS" ]; then
-            echo "::error::مش لاقي settings.gradle.kts — اتأكد إنك رفعت كل ملفات المشروع"
+            echo "::error::settings.gradle.kts not found - upload ALL project files"
             exit 1
           fi
           DIR=$(dirname "$SETTINGS")
-          echo "Project dir: $DIR"
-          for f in build.gradle.kts gradle.properties app/build.gradle.kts app/wallrotator.jks app/src/main/AndroidManifest.xml; do
-            if [ ! -f "$DIR/$f" ]; then echo "::error::الملف ناقص: $f"; exit 1; fi
+          for f in gradle/libs.versions.toml app/build.gradle.kts app/src/main/AndroidManifest.xml; do
+            if [ ! -f "$DIR/$f" ]; then echo "::error::Missing file: $f"; exit 1; fi
           done
           echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+
+      # Safety net: without the keystore the build would fail
+      - name: Ensure signing key
+        run: |
+          KS="${{ steps.loc.outputs.dir }}/app/wallrotator.jks"
+          if [ ! -f "$KS" ]; then
+            echo "::warning::app/wallrotator.jks missing - generating a temporary key (uninstall the old app first)"
+            keytool -genkeypair -keystore "$KS" -storetype JKS -alias wallrotator -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass wallrotator -keypass wallrotator -dname "CN=LockFlow, C=EG"
+          fi
 
       - name: Download clock fonts
         run: bash "${{ steps.loc.outputs.dir }}/.github/scripts/fonts.sh" "${{ steps.loc.outputs.dir }}" || bash .github/scripts/fonts.sh "${{ steps.loc.outputs.dir }}" || true
@@ -45,10 +54,17 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Setup Gradle 8.7
+      # AGP 9 needs Gradle 9.1.0 or newer
+      - name: Setup Gradle 9.1.0
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '9.1.0'
+
+      # Tests are reported but never block the APK
+      - name: Unit tests
+        continue-on-error: true
+        working-directory: ${{ steps.loc.outputs.dir }}
+        run: gradle testReleaseUnitTest --no-daemon
 
       - name: Build release APK
         working-directory: ${{ steps.loc.outputs.dir }}
@@ -57,18 +73,18 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p out
-          cp "${{ steps.loc.outputs.dir }}/app/build/outputs/apk/release/app-release.apk" "out/WallRotator-v2.0.${{ github.run_number }}.apk"
+          cp "${{ steps.loc.outputs.dir }}/app/build/outputs/apk/release/app-release.apk" "out/LockFlow-v3.0.${{ github.run_number }}.apk"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: WallRotator-APK
+          name: LockFlow-APK
           path: out/*.apk
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.${{ github.run_number }}
-          name: WallRotator v2.0.${{ github.run_number }}
-          body: نسخة تلقائية من آخر تعديل على المشروع.
+          tag_name: v3.0.${{ github.run_number }}
+          name: LockFlow v3.0.${{ github.run_number }}
+          body: Automatic build of the latest commit.
           files: out/*.apk

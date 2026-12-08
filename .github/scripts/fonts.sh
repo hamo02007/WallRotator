@@ -1,29 +1,16 @@
 #!/usr/bin/env bash
-# بينزّل خطوط مجانية مفتوحة المصدر (Google Fonts) لساعة القفل.
-# لو أي خط فشل في التحميل، التطبيق بيستخدم خط بديل من النظام — البناء مش هيفشل.
-DEST="$1/app/src/main/assets/fonts"
-mkdir -p "$DEST"
+# Free (OFL/Apache) alternatives to the 8 iOS clock styles → res/font. Never fails the build.
+DEST="$1/app/src/main/res/font"; mkdir -p "$DEST"
 BASE="https://raw.githubusercontent.com/google/fonts/main"
-get() {
-  local out="$1"; shift
-  for path in "$@"; do
-    if curl -fsSL --retry 2 -o "$DEST/$out" "$BASE/$path"; then
-      size=$(stat -c%s "$DEST/$out")
-      magic=$(head -c4 "$DEST/$out" | od -An -tx1 | tr -d ' \n')
-      if [ "$size" -gt 10000 ] && { [ "$magic" = "00010000" ] || [ "$magic" = "4f54544f" ] || [ "$magic" = "74727565" ]; }; then
-        echo "✔ $out ($size bytes)"; return 0
-      fi
-    fi
-  done
-  rm -f "$DEST/$out"; echo "⚠ $out مش متاح — هيتستخدم خط بديل"
-}
-get rounded.ttf  "ofl/nunito/Nunito%5Bwght%5D.ttf"
-get stencil.ttf  "ofl/sairastencilone/SairaStencilOne-Regular.ttf"
-get serif.ttf    "ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf"
-get slab.ttf     "apache/robotoslab/RobotoSlab%5Bwght%5D.ttf" "ofl/robotoslab/RobotoSlab%5Bwght%5D.ttf"
-get stretch.ttf  "ofl/bebasneue/BebasNeue-Regular.ttf"
-get digital.ttf  "ofl/orbitron/Orbitron%5Bwght%5D.ttf"
-get neon.ttf     "ofl/monoton/Monoton-Regular.ttf"
-get sans.ttf     "ofl/comfortaa/Comfortaa%5Bwght%5D.ttf"
+ok_font() { local s m; s=$(stat -c%s "$1" 2>/dev/null || echo 0); m=$(head -c4 "$1" | od -An -tx1 | tr -d ' \n');
+  [ "$s" -gt 10000 ] && { [ "$m" = "00010000" ] || [ "$m" = "4f54544f" ] || [ "$m" = "74727565" ]; }; }
+get() { local out="$1"; shift
+  for p in "$@"; do curl -fsSL --retry 2 -o "$DEST/$out" "$BASE/$p" && ok_font "$DEST/$out" && { echo "OK $out"; return 0; }; done
+  rm -f "$DEST/$out"; echo "MISSING $out -> system fallback"; }
+get clock_flex.ttf "ofl/robotoflex/RobotoFlex%5BGRAD%2CXOPQ%2CXTRA%2CYOPQ%2CYTAS%2CYTDE%2CYTFI%2CYTLC%2CYTUC%2Copsz%2Cslnt%2Cwdth%2Cwght%5D.ttf"
+get clock_rounded.ttf "ofl/nunito/Nunito%5Bwght%5D.ttf"
+get clock_stencil.ttf "ofl/sairastencilone/SairaStencilOne-Regular.ttf"
+get clock_serif.ttf "ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf"
+get clock_slab.ttf "apache/robotoslab/RobotoSlab%5Bwght%5D.ttf" "ofl/robotoslab/RobotoSlab%5Bwght%5D.ttf"
 ls -la "$DEST"
 exit 0
