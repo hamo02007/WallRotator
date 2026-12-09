@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.WallRotator" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#D4AF37</item>
+        <item name="colorOnPrimary">#000000</item>
+        <item name="colorPrimaryContainer">#3A2F0B</item>
+        <item name="colorOnPrimaryContainer">#F3DC8B</item>
+        <item name="colorSecondaryContainer">#3A2F0B</item>
+        <item name="colorOnSecondaryContainer">#F3DC8B</item>
+        <item name="colorSurface">#0B0B0D</item>
+        <item name="colorSurfaceContainer">#141417</item>
+        <item name="colorOnSurface">#F5F5F0</item>
+        <item name="android:colorBackground">#0B0B0D</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">#0B0B0D</item>
+        <item name="android:navigationBarColor">#0B0B0D</item>
+    </style>
+</resources>

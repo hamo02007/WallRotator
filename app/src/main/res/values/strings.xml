@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">دوّارة الخلفيات</string>
+    <string name="wall_desc">خلفيات بتتبدّل بـ Fade ناعم مع ساعة قفل بتصممها بنفسك</string>
+    <string name="notification_label">تحريك ساعة القفل مع الإشعارات</string>
+</resources>
